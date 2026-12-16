@@ -77,7 +77,7 @@ fn expired_at(deadline: Instant, now: Instant) -> Bool {
 When the function needs a fresh reading, pass a clock.
 
 ```prat
-service Clock {
+trait Clock {
     fn now() -> Instant
 }
 
@@ -117,9 +117,10 @@ The CPU monitor can wait for another tick if no time has elapsed. A reset
 means it needs a new baseline. Both errors are ordinary return values.
 This calculation can return an error without needing any external service.
 
-## Declaring services
+## Traits for application dependencies
 
-`service Users` describes a store that can load and create users.
+The [trait](GENERICS.md#a-trait-describes-behaviour) `Users` describes
+a store that can load and create users.
 Each method runs on the instance passed by the caller. For this example,
 `Email` is a validated address.
 
@@ -144,12 +145,12 @@ enum Delivery {
     Accepted
 }
 
-service Users {
+trait Users {
     fn load(id: UserId) -> User | StoreError
     fn create(email: Email) -> User | CreateError
 }
 
-service Mailer {
+trait Mailer {
     fn welcome(user: User) -> Delivery | MailError
 }
 ```

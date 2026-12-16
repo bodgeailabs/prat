@@ -7,4 +7,4 @@
 - [Concurrency](CONCURRENCY.md)
 - [Value semantics](OWNERSHIP.md)
 - [Shared resources](RESOURCES.md)
-- [Generics and composition](GENERICS.md)
+- [Generics, traits and composition](GENERICS.md)

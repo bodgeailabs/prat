@@ -235,7 +235,11 @@ Use the same square brackets as `List[String]` to name a type parameter.
 In `fn first[T](items: List[T]) -> Maybe[T]`, the two uses of `T`
 connect the element type to the return type. The caller can write
 `first(names)` when the compiler knows the element type. See
-[generics and composition](GENERICS.md) for examples.
+[generics, traits and composition](GENERICS.md) for examples.
+
+Use `trait` to declare shared behaviour and `impl Ranked for Job` to
+supply the methods for a particular type. An implementation must be
+explicit even when a type already has methods with the right names.
 
 ## Distinct domain types
 

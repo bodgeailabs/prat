@@ -7,16 +7,17 @@ use a library. The language has no built-in container or service lookup.
 Here a login check takes a reader as an ordinary argument. The server
 passes a PostgreSQL reader. Tests pass a reader backed by a map. Both
 use the same [login rule](SYNTAX.md#exhaustive-pattern-matching) and
-[store errors](EFFECTS.md#declaring-services).
+[store errors](EFFECTS.md#traits-for-application-dependencies).
 
 ## 1. Describe the operations
 
-A `service` is a type contract. It tells the compiler which operations
-a value must support. The application chooses an instance and passes
-it to the function. The `impl` syntax below is provisional.
+A [trait](GENERICS.md#a-trait-describes-behaviour) tells the compiler
+which operations a value must support. Each implementation declares
+its conformance with `impl`. The application chooses an instance and
+passes it to the function.
 
 ```prat
-service UserReader {
+trait UserReader {
     fn load(id: UserId) -> User | StoreError
 }
 ```
@@ -25,10 +26,8 @@ Every implementation must return a `User`, `UnknownUser(id)` or
 `Unavailable`. A function that takes a `UserReader` can call `load`.
 Calling `create` would be a type error.
 
-Declaring a service creates no instance, opens no connection and starts
-no background process. The compiler uses the declaration to check that
-an implementation has the right operations and return types. Here
-`load` is an ordinary `fn`, so it runs as soon as it is called.
+The compiler checks the method signatures of both implementations.
+Here `load` is an ordinary `fn`, so it runs as soon as it is called.
 
 ## 2. Implement the same lookup twice
 
@@ -146,6 +145,8 @@ test "suspended accounts cannot log in" {
 
 The test block and assertions are illustrative. The important part is
 that the test invokes the same `check_access` as the server.
+The [counting reader](GENERICS.md#composition-by-delegation) shows how
+to observe these calls by wrapping either implementation.
 
 | Reader behaviour | Expected result |
 | --- | --- |
