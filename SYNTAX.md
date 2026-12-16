@@ -78,6 +78,13 @@ The first name receives the result of `inbox`, even if `count` finishes
 first. See the [inbox example](CONCURRENCY.md#one-computation-for-two-reads)
 for how to handle a partial result.
 
+## Deferred cleanup
+
+Write `defer file.close()` after opening a file successfully. Execution
+continues with the next statement. The [cleanup rules](RESOURCES.md#closing-a-file)
+propose running the close when the enclosing block exits, including on
+an early return or cancellation. There is no separate `run` for cleanup.
+
 ## Statements and control flow
 
 Newlines end statements. There are no semicolons. Every control-flow
@@ -111,6 +118,9 @@ extended.append(4)
 ```
 
 `original` still contains three numbers. This holds for nested data too.
+A [resource handle](RESOURCES.md) keeps its identity when assigned.
+For example, a `const` file handle can read from its file and advance
+the cursor, even though the binding itself cannot change.
 
 A streaming JSON filter can count errors without keeping every record.
 Only the running total needs to change.

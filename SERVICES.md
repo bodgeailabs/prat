@@ -114,8 +114,9 @@ about storage.
 
 ## 4. Choose an implementation
 
-At startup the server puts its connection pool into a reader and passes
-that reader to the request handler.
+At startup the server puts its [pool handle](RESOURCES.md#one-pool-for-the-server)
+into a reader and passes that reader to the request handler. The server
+closes the pool after the last request finishes.
 
 ```prat
 const reader = PostgresUsers { pool: pool }

@@ -25,6 +25,11 @@ API. The owning scope waits for the process to exit and collects its exit
 status. On cancellation, it requests termination and still waits for exit.
 The platform-specific details of stopping a process tree remain open.
 
+Lifetime and concurrent access are separate checks. A file can stay
+open for both tasks and still have a single cursor. Prat rejects
+[concurrent reads through that cursor](RESOURCES.md#one-cursor-two-names)
+at compile time, including when the tasks use different names for it.
+
 ## Where the work starts
 
 Both lookups are [deferred functions](SYNTAX.md#immediate-and-deferred-calls).

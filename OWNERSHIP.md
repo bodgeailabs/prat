@@ -97,10 +97,12 @@ Passing that reader to a deferred operation selects the reader now. The
 query runs later and can see records written in the meantime. Assigning
 a reader never implies duplicating the database.
 
-Files, sockets and connection pools need explicit rules for sharing and
-cleanup. Whether a particular handle can be duplicated, shared or passed
-to another task is still open. Prat must account for resource cleanup on
-success, error returns and cancellation.
+A handle identifies a resource. Assigning it to another name preserves
+that identity, even when the handle is a field inside a struct. The
+resource determines which operations can run concurrently. For example,
+two tasks can increment one atomic counter, but the compiler rejects
+concurrent reads through the same file cursor. See [shared resources
+and cleanup](RESOURCES.md) for the rules and examples.
 
 ## What does an assignment cost?
 
