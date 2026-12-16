@@ -8,6 +8,9 @@ Here a login check takes a reader as an ordinary argument. The server
 passes a PostgreSQL reader. Tests pass a reader backed by a map. Both
 use the same [login rule](SYNTAX.md#exhaustive-pattern-matching) and
 [store errors](EFFECTS.md#traits-for-application-dependencies).
+The [module walkthrough](MODULES.md#sharing-a-helper-inside-one-package)
+places these definitions in separate files and uses an internal factory
+to keep the map private.
 
 ## 1. Describe the operations
 

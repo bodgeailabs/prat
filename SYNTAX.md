@@ -5,6 +5,18 @@ This is a working draft. We use the three programs from the
 The examples use four spaces, `snake_case` for names and `PascalCase` for
 types. The formatting and naming conventions are provisional.
 
+## Modules and visibility
+
+Each file defines a module. In a package called `accounts`, the path
+`src/auth/login.prat` gives the module its name, `accounts.auth.login`.
+Use `from accounts.auth.login import check_access` to bring a public
+function into scope.
+
+Declarations are private to the file by default. Use `internal` for
+access across the package and `pub` for access from other packages.
+The [module walkthrough](MODULES.md) follows one call across both
+boundaries. Examples shown in isolation omit visibility modifiers.
+
 ## Functions, blocks and returns
 
 Use `fn` to declare a function. Each parameter has a name followed by
@@ -260,9 +272,10 @@ or a bare `42` is a type error. Once the IDs have names, the compiler
 can catch a mix-up even if the numbers happen to be identical.
 
 Wrapping an integer doesn't prove that a user exists. Likewise, wrapping
-a string alone can't establish that it's a valid email address. A validated
-type needs a way to restrict construction to code that performs the check.
-That depends on the rules for visibility and typed failures.
+a string alone can't establish that it's a valid email address. Under
+the [proposed field rules](MODULES.md#exporting-the-contract), a public
+`Email` struct can keep its raw address private and expose a public
+function that validates the input before constructing the value.
 
 ## Unions and type narrowing
 
