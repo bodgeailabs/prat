@@ -208,7 +208,7 @@ An outside package cannot import the factory or its result type.
 
 ## What a package supplies
 
-**Proposed manifest.** A package is a unit of dependency resolution and
+A package is a unit of dependency resolution and
 versioning. Its `prat.toml` gives the compiler the package name and the
 direct dependencies available to imports. For a standalone script with
 no external dependencies, the compiler can treat the file as its own
@@ -265,8 +265,11 @@ package imports Gobby's PostgreSQL implementation, show the chain
 `gobby → accounts → gobby`. The reader trait already gives the application
 a way to pass its implementation into the library.
 
-Registry names, version constraints, lockfile format and publishing
-commands are separate tooling decisions.
+The [package manager](PACKAGES.md) resolves registry, Git and local
+dependencies. Imports use the local key in `prat.toml`. For example,
+Gobby can use `postgres` to import the registry package `initium/postgres`.
+The proposed root module for `from postgres import Pool` is
+`src/lib.prat` inside that dependency. Submodules still follow their paths.
 
 ## Implementing a trait from another package
 

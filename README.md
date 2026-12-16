@@ -9,3 +9,4 @@
 - [Shared resources](RESOURCES.md)
 - [Generics, traits and composition](GENERICS.md)
 - [Modules, imports, packages and visibility](MODULES.md)
+- [Package management and the registry](PACKAGES.md)
