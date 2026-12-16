@@ -240,6 +240,10 @@ library root `std`, or a direct dependency. Pulling in a library that
 happens to depend on another package does not make that package available
 for import. Add a direct dependency to use it.
 
+For `from std.json import JsonNull`, resolve `std` against the
+[standard library](STDLIB.md) supplied by the selected toolchain.
+Only follow imports needed by the current build.
+
 A package can contain many modules. Importing another file in the same
 package needs no manifest entry. The proposed executable entry point
 is `src/main.prat`. Library modules declare types, functions and constants.

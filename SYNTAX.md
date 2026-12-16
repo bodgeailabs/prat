@@ -15,7 +15,9 @@ function into scope.
 Declarations are private to the file by default. Use `internal` for
 access across the package and `pub` for access from other packages.
 The [module walkthrough](MODULES.md) follows one call across both
-boundaries. Examples shown in isolation omit visibility modifiers.
+boundaries. Examples shown in isolation may omit imports and visibility
+modifiers. The [prelude](STDLIB.md#the-prelude) lists the names every
+file starts with.
 
 ## Functions, blocks and returns
 

@@ -4,6 +4,10 @@ Prat's package manager lives in the `prat` executable. A project declares
 dependencies in `prat.toml` and commits the resolved graph in `prat.lock`.
 Projects share a download cache.
 
+The toolchain supplies the [standard library](STDLIB.md), including
+`std.web`. Imports under `std` require no registry lookup or lockfile
+entry. A web application can add a database driver independently.
+
 This is a design draft. The commands, packages and registry addresses
 below are examples. The exact version rules, file formats and cache
 layout are proposals.
@@ -64,7 +68,7 @@ A second example shows the supported sources side by side.
 
 ```toml
 [dependencies]
-http = "^1.4.0"
+markdown = "^1.4.0"
 postgres = { package = "initium/postgres", version = "^2.1.0" }
 accounts = { path = "../accounts" }
 analytics = { git = "https://git.example/team/analytics", tag = "v1.0.0" }
@@ -75,7 +79,7 @@ faker = { package = "testing/faker", version = "^1.0.0" }
 ```
 
 - **Registry.** Published packages have an owner and a name. One proposed
-  shorthand reserves bare names such as `http` for `prat/http` in the
+  shorthand reserves bare names such as `markdown` for `prat/markdown` in the
   default registry. Never guess an owner from a search result.
 - **Private registry.** Resolve `company` through configuration in
   `~/.prat/config.toml`. If that registry is unavailable or rejects
