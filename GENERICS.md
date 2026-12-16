@@ -168,6 +168,6 @@ should be visible to effect tracking.
 | Pass a wrapper around a string to `check_access` | Explain that `String` lacks a `UserReader` implementation. |
 | Look up an absent ID through the counting reader | Return `UnknownUser(id)` and count one attempt. |
 
-The dispatch strategy for plain trait parameters, the rules for
-implementations across packages and the spelling of multiple constraints
-remain open.
+The [cross-package implementation proposal](MODULES.md#implementing-a-trait-from-another-package)
+explains where an `impl` can live. The dispatch strategy for plain trait
+parameters and the spelling of multiple constraints remain open.

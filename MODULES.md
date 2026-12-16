@@ -1,4 +1,4 @@
-# Modules, imports and visibility
+# Modules, imports, packages and visibility
 
 A Gobby request checks whether an account is allowed to log in. We want
 to use the same rule in the server and in a test that has no database.
@@ -205,3 +205,88 @@ test "a suspended account is denied" {
 
 The test can use the returned reader but cannot reach into `reader.rows`.
 An outside package cannot import the factory or its result type.
+
+## What a package supplies
+
+**Proposed manifest.** A package is a unit of dependency resolution and
+versioning. Its `prat.toml` gives the compiler the package name and the
+direct dependencies available to imports. For a standalone script with
+no external dependencies, the compiler can treat the file as its own
+entry point without a manifest.
+
+The library in `accounts/prat.toml` has no external dependencies.
+
+```toml
+[package]
+name = "accounts"
+version = "0.1.0"
+```
+
+In `gobby/prat.toml`, a local path lets us develop the two packages
+together. The path is relative to the manifest. This extract shows
+only the dependency needed for the login check.
+
+```toml
+[package]
+name = "gobby"
+version = "0.1.0"
+
+[dependencies]
+accounts = { path = "../accounts" }
+```
+
+An import can start with the current package, the reserved standard
+library root `std`, or a direct dependency. Pulling in a library that
+happens to depend on another package does not make that package available
+for import. Add a direct dependency to use it.
+
+A package can contain many modules. Importing another file in the same
+package needs no manifest entry. The proposed executable entry point
+is `src/main.prat`. Library modules declare types, functions and constants.
+Importing one cannot start the server or open a database connection.
+
+### Resolving an import
+
+For `from accounts.auth.login import check_access` in Gobby, the
+compiler can perform three checks in order.
+
+1. Find `accounts` in Gobby's direct dependencies and resolve
+   `../accounts` relative to `gobby/prat.toml`.
+2. Look for `src/auth/login.prat` in that package.
+3. Find a public declaration named `check_access` in the module.
+
+Each failure has a different fix. A missing package points to the
+manifest, a missing module points to the path, and a private declaration
+points to its visibility. An import never grants access to the internals
+of a dependency, even if both packages live in the same repository.
+
+**Proposed cycle rule.** Reject cycles between packages. If the accounts
+package imports Gobby's PostgreSQL implementation, show the chain
+`gobby → accounts → gobby`. The reader trait already gives the application
+a way to pass its implementation into the library.
+
+Registry names, version constraints, lockfile format and publishing
+commands are separate tooling decisions.
+
+## Implementing a trait from another package
+
+**Proposed rule.** An [explicit implementation](GENERICS.md#a-trait-describes-behaviour)
+must live in the package that declares the trait or the outer type.
+Reject overlapping implementations. Here `gobby` owns `MemoryUsers`, so
+it can implement `accounts.users.UserReader` for that type. A third
+package that owns neither can wrap the reader in a local struct.
+
+The implementation travels with the type. The test imports the factory
+and can pass the resulting value to `check_access` without importing
+a separate implementation.
+
+## Checks for a future compiler
+
+| Change | Expected result |
+| --- | --- |
+| Move `login.prat` from `auth/` to `access/` | The new import path is `accounts.access.login`. Diagnose stale imports. |
+| Import `can_login` from a sibling file | Report that the helper is private to `accounts.auth.login`. |
+| Import `memory_users` from a package that depends on `gobby` | Report that the factory is internal to `gobby`. |
+| Change `MemoryUsers` to private | Reject the internal factory signature because its result type is private. |
+| Import `UserId` from `accounts.auth.login` | Suggest the defining module, `accounts.users`. |
+| Remove the accounts dependency from Gobby | Reject the import before running any code. |

@@ -8,4 +8,4 @@
 - [Value semantics](OWNERSHIP.md)
 - [Shared resources](RESOURCES.md)
 - [Generics, traits and composition](GENERICS.md)
-- [Modules, imports and visibility](MODULES.md)
+- [Modules, imports, packages and visibility](MODULES.md)
