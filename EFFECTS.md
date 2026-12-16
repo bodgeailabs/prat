@@ -206,6 +206,9 @@ can take the same argument directly and decide what to do with it.
 | `WelcomePending(user)` | The account exists. Check delivery or retry only the email with a stable deduplication key. |
 | `Registered(user)` | The account exists and the mail service accepted the message. |
 
+The [web handler](STDLIB.md#returning-a-response) turns these outcomes
+into HTTP responses. This keeps the retry decision visible to the client.
+
 ## Choosing test doubles
 
 ```prat

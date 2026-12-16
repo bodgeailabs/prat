@@ -62,6 +62,103 @@ record and output buffers. Sorting the entire input requires the query
 engine to choose where to store it. A missing field (`None`) stays
 distinct from an explicit null (`Some(JsonNull)`).
 
+## The web framework
+
+The framework should cover the trip from an incoming request to a tested
+response. Keep each part independently useful.
+
+| Proposed import path | What it supplies |
+| --- | --- |
+| `std.http` | Requests, responses, an HTTP client and a server for custom handlers |
+| `std.web` | Route tables, path parameters, middleware and server shutdown |
+| `std.web.json` | JSON request bodies and responses using `std.json` |
+| `std.web.forms` and `std.web.validation` | Form decoding and validation with errors attached to fields |
+| `std.web.templates` and `std.web.static` | HTML rendering and static file serving |
+| `std.web.testing` | Sending requests through the same routes and middleware in memory |
+
+A JSON API can skip HTML rendering. A command that fetches a document
+can use the HTTP client alone. In both cases the build should reflect
+that choice.
+
+### A route table
+
+The application lists its routes in one place. The `Users` and `Mailer`
+[traits](EFFECTS.md#traits-for-application-dependencies) are already
+in scope. Passing `health` to `get` gives the router a function to call
+when a request arrives.
+Calling `health(request)` would produce a response immediately.
+
+```prat
+from std.http import Request, Response
+from std.web import get, post, serve, Stopped, ServeError
+from std.web.json import json
+
+fn health(request: Request) -> Response {
+    return json(200, {"status": "ok"})
+}
+
+fn start(users: Users, mailer: Mailer) -> Stopped | ServeError {
+    const register = registration_handler(users, mailer)
+    return run serve([get("/health", health), post("/users", register)])
+}
+```
+
+**Proposed handler construction.** The application supplies
+`registration_handler`. It builds a function that keeps the chosen
+store and mailer and accepts one `Request`. On each call it validates
+the address. An invalid address gets a `400` response before any write.
+For a valid address it passes the result of the application's registration
+function to `registration_response` below. The router only needs
+the resulting function. The syntax for defining a function that keeps
+these arguments is still open.
+
+**Proposed server lifetime.** `serve` builds a computation. `run` starts
+listening and waits for shutdown or a server error. The server owns
+its requests and each request owns its child tasks. A disconnect signals
+[cancellation](CONCURRENCY.md#cancelling-a-request). Shutdown stops new
+requests and waits for existing work to finish cleaning up before `start`
+returns. The caller can then close the pool.
+
+### Returning a response
+
+The [registration function](EFFECTS.md#explicit-returns-and-local-handling)
+already knows whether the account exists. The application decides what
+to tell the client. Here is one proposed mapping, with application types
+and their variants in scope.
+
+```prat
+fn registration_response(result: Registration | CreateError) -> Response {
+    match result {
+        Registered(user) {
+            return json(201, {"account": "created", "welcome": "accepted"})
+        }
+        WelcomePending(user) {
+            return json(201, {"account": "created", "welcome": "pending"})
+        }
+        EmailTaken {
+            return json(409, {"error": "email_taken"})
+        }
+        StoreOffline {
+            return json(503, {"error": "store_offline"})
+        }
+        WriteUnconfirmed {
+            return json(500, {"error": "check_account_before_retry"})
+        }
+    }
+}
+```
+
+Both successful writes return `201`. If the mailer fails, the client can
+see that the account exists. If the store loses contact during the write,
+the handler reports the uncertainty. The framework never retries the
+registration on the application's behalf.
+
+A useful integration test sends a valid request through the route table
+with an in-memory store and a refusing mailer. Check for `201`, a pending
+welcome and exactly one stored account. The test needs no listening
+socket. A second test sends an invalid address and checks that neither
+the store nor the mailer was called.
+
 ## What the compiler can ignore
 
 Start at the selected program or test entry point and follow imports,
@@ -88,5 +185,7 @@ opens no sockets and runs no registration hooks.
   should still be valid.
 - Trace a synchronous JSON filter's imports and inspect its linked code.
   It should need neither HTTP nor a task scheduler.
+- Build the two routes above without the template engine or the test
+  client. Both endpoints should still work.
 - Build a program whose dependency imports the framework. The build
   should include the required web modules and explain the import chain.
