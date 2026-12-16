@@ -229,6 +229,14 @@ type Headers = Map[String, String]
 compiler to reject an order ID where a user ID is expected, giving
 `Int` two aliases won't do it.
 
+## Generic functions and types
+
+Use the same square brackets as `List[String]` to name a type parameter.
+In `fn first[T](items: List[T]) -> Maybe[T]`, the two uses of `T`
+connect the element type to the return type. The caller can write
+`first(names)` when the compiler knows the element type. See
+[generics and composition](GENERICS.md) for examples.
+
 ## Distinct domain types
 
 **Proposed syntax.** Use a single-field `struct` with an unnamed field

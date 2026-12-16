@@ -1,3 +1,10 @@
 # Prat — A remarkably sensible programming language.
 
-[Design philosophy](PHILOSOPHY.md) · [Syntax draft](SYNTAX.md) · [Typed errors and effects](EFFECTS.md) · [Passing dependencies](SERVICES.md) · [Concurrency](CONCURRENCY.md) · [Value semantics](OWNERSHIP.md) · [Shared resources](RESOURCES.md)
+- [Design philosophy](PHILOSOPHY.md)
+- [Syntax draft](SYNTAX.md)
+- [Typed errors and effects](EFFECTS.md)
+- [Passing dependencies](SERVICES.md)
+- [Concurrency](CONCURRENCY.md)
+- [Value semantics](OWNERSHIP.md)
+- [Shared resources](RESOURCES.md)
+- [Generics and composition](GENERICS.md)
