@@ -101,8 +101,12 @@ router the function. Write `health(request)` to call it.
 A function can define a named function inside its body or use an
 anonymous function such as `fn(load: Float) -> Bool { return load >= 0.9 }`.
 Both forms use explicit returns. Use `effect fn` in the function type
-when a call builds a computation. See [functions and closures](FUNCTIONS.md)
-for the registration handler and a CPU monitor callback.
+when a call builds a computation.
+
+An inner function can read and update a surrounding `let`. Each read
+sees its current value. A captured `const` stays read-only. See the
+[CPU monitor](FUNCTIONS.md#a-cpu-monitor-reloads-its-settings) for a
+threshold that changes between calls.
 
 ## Deferred cleanup
 

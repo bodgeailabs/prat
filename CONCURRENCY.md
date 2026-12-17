@@ -204,6 +204,39 @@ without synchronisation. In this example each worker reads its own batch
 and returns its own summary. With [value semantics](OWNERSHIP.md#sharing-data-between-tasks),
 each worker can edit a local version without changing another worker's input.
 
+## Concurrent access to captured bindings
+
+Two tasks can read the same [captured binding](FUNCTIONS.md#updating-an-outer-binding).
+If either task can write to it while the other reads or writes it,
+the compiler must reject the unsynchronised access.
+
+```prat
+fn record_pair() -> Int {
+    let count = 0
+
+    effect fn increment() -> Int {
+        count += 1
+        return count
+    }
+
+    const left = increment()
+    const right = increment()
+    const (a, b) = run together(left, right)
+    return count
+}
+```
+
+Creating `left` and `right` is safe. Reject `run together(left, right)`
+because both computations can update the same `count`. The diagnostic
+should point to the shared declaration, the write in `increment` and
+the call that allows the two writes to overlap.
+
+Running `const a = run left` followed by `const b = run right` is safe
+and leaves `count` at two. For concurrent increments use an
+[atomic counter](RESOURCES.md#one-counter-for-two-tasks). The same checks
+apply to callbacks passed to `parallel_map` and to web handlers that
+can serve several requests at once.
+
 ## How to test the rules
 
 Use controllable test readers with explicit signals. The tests should
@@ -224,3 +257,6 @@ verify order and cleanup without relying on the speed of the machine.
 | Cancel a scope running a child process | The scope waits for exit and collects the exit status. |
 | Shut down the application with an active email worker | Shutdown waits for the worker to finish or stop and clean up. |
 | Submit ten batches with a limit of four | At most four workers are active, and results keep input order. |
+| Two tasks read the same captured threshold | Allow both reads. |
+| One task changes the threshold while another can read it | Reject the overlap at compile time. |
+| Two copies of a closure increment the same captured `let` concurrently | Reject both writes running together, even through different names. |

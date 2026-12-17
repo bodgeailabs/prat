@@ -82,8 +82,18 @@ const count = run pending
 `count` is one. Running the body later does not change which playlist
 it received. A new call to `track_count(queue)` would see two tracks.
 
-The [CPU monitor example](FUNCTIONS.md#a-cpu-monitor-reloads-its-settings)
-explores when a function should keep a value from its surroundings.
+## Capturing a binding
+
+A [closure](FUNCTIONS.md#a-cpu-monitor-reloads-its-settings) keeps access
+to the binding it names. If it reads `limit`, it sees updates to `limit`.
+Writing `const original = limit` creates a separate binding with the
+current value. A closure that reads `original` keeps that threshold.
+
+Copying a function preserves its captured bindings. Two copies of a
+counter function can update the same count. If a closure outlives its
+enclosing call, Prat keeps the bindings it needs alive. The usual
+[cleanup rules](FUNCTIONS.md#keeping-a-resource-alive) still apply to
+resources those bindings refer to.
 
 ## Sharing data between tasks
 

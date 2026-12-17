@@ -35,8 +35,8 @@ on every path, so the handler has to deal with the error first.
 
 The [route table](STDLIB.md#a-route-table) wants a function that takes
 one `Request`. The application already chose a store and a mailer at
-startup. A **closure** is a function that keeps the values it needs from
-the surrounding code. Here those values are `users` and `mailer`.
+startup. A **closure** is a function that keeps access to the bindings it
+uses from the surrounding code. Here it captures `users` and `mailer`.
 
 Assume the application has a helper `read_email(request)` that returns
 `Email | InvalidEmail`. It checks the request body and validates the
@@ -98,10 +98,9 @@ to the innermost function containing it.
 
 ## A CPU monitor reloads its settings
 
-**Open design question.** When an inner function reads a `let` from the
-surrounding code, which value does it see? Try the same recorded CPU
-reading on either side of a settings reload. The machine stays at 80%
-load. The operator lowers the alert threshold from 90% to 70%.
+**A closure reads the current value of a captured binding.** The machine
+stays at 80% load while the operator lowers the alert threshold from
+90% to 70%.
 
 ```prat
 fn monitor() {
@@ -119,34 +118,36 @@ fn monitor() {
 monitor()
 ```
 
-The assignment stands in for reading a new setting. Keeping the sample
-fixed lets us see exactly what changed.
+The first call prints `false` because `0.80` is below `0.90`. The
+assignment updates the same `limit` that `busy` reads. The second call
+prints `true` because the threshold is now `0.70`.
 
-| Rule | Before reload | After reload | What the programmer needs to know |
-| --- | --- | --- | --- |
-| Capture the value when execution reaches `fn busy` | `false` | `false` | The function keeps `0.90`. Changing `limit` affects only the outer code. |
-| Read the outer variable on each call | `false` | `true` | The function shares the binding. A later assignment can change its answer. |
-| Capture only read-only bindings | No run | No run | Reject the use of `limit` inside `busy`. Ask for a fixed value or another argument. |
+### Keeping the original limit
 
-### When the operator wants a live threshold
-
-Pass the current limit at each call. This version of `monitor` prints
-`false` then `true` under all three rules.
+For a comparison against the original settings, give that value its
+own name before the reload.
 
 ```prat
-fn busy(load: Float, limit: Float) -> Bool {
-    return load >= limit
-}
-
 fn monitor() {
     let limit = 0.90
-    print(busy(0.80, limit))
+    const original = limit
+
+    fn busy_at_start(load: Float) -> Bool {
+        return load >= original
+    }
+
     limit = 0.70
-    print(busy(0.80, limit))
+    print(busy_at_start(0.80))
+    print(limit)
 }
 
 monitor()
 ```
+
+This prints `false` and `0.70`. The [assignment](OWNERSHIP.md) gave
+`original` the value `0.90`. The closure reads `original`, which stays
+read-only. Trying to assign to `original` inside the closure is a
+compile-time error.
 
 ### When the monitor needs to keep a rule
 
@@ -181,13 +182,34 @@ Each call to `alert_at` has its own `limit`. These examples treat
 parameters as read-only, like `const` bindings. Replacing the function
 in `current` leaves `previous` available for the replay.
 
-**Recommendation.** Capture ordinary data by value when the function is
-created. This matches [assignment](OWNERSHIP.md) and
-[deferred work](OWNERSHIP.md#deferred-work-keeps-its-inputs). The cost
-is visible in the first example. An operator might expect the reload to
-take effect while the alert silently keeps the old limit. A diagnostic
-at the reassignment could point to the capture and suggest passing the
-current setting explicitly.
+## Updating an outer binding
+
+A closure can update a captured `let`. The same rules apply to named
+and anonymous functions. No extra declaration is needed.
+
+```prat
+fn count_requests() -> Int {
+    let count = 0
+
+    fn increment() {
+        count = count + 1
+    }
+
+    increment()
+    increment()
+    return count
+}
+```
+
+Each call to `count_requests()` returns `2`. Both calls to `increment`
+update the enclosing function's `count`. A new call to `count_requests`
+creates a fresh binding.
+
+Passing `increment` to a helper or assigning `const bump = increment`
+preserves access to that same `count`. The `const` keeps `bump` fixed.
+It cannot change which operations the function performs. The compiler
+tracks the write through both names and [rejects conflicting concurrent
+calls](CONCURRENCY.md#concurrent-access-to-captured-bindings).
 
 ## Immediate and deferred functions
 
@@ -213,6 +235,27 @@ calls to function values, including calls through a type alias. Creating
 the registration handler captures its dependencies. Invoking it may write
 to a database and send mail. If the exact callback is unknown, report
 the possible effects [conservatively](EFFECTS.md#checks-at-the-boundary).
+
+For a deferred closure, [arguments keep their values](OWNERSHIP.md#deferred-work-keeps-its-inputs)
+when the computation is built. A captured binding is read when the body
+reaches that read during `run`.
+
+```prat
+fn check_reload() -> Bool {
+    let limit = 0.90
+
+    effect fn changed(previous: Float) -> Bool {
+        return limit != previous
+    }
+
+    const pending = changed(limit)
+    limit = 0.70
+    return run pending
+}
+```
+
+`check_reload()` returns `true`. The argument `previous` is `0.90`.
+The captured `limit` is `0.70` by the time the comparison runs.
 
 ## Keeping a resource alive
 
