@@ -11,3 +11,7 @@
 - [Modules, imports, packages and visibility](MODULES.md)
 - [Package management and the registry](PACKAGES.md)
 - [Standard library](STDLIB.md)
+
+## Licence
+
+Prat is released under the [MIT licence](LICENSE).
