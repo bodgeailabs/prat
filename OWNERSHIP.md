@@ -82,6 +82,9 @@ const count = run pending
 `count` is one. Running the body later does not change which playlist
 it received. A new call to `track_count(queue)` would see two tracks.
 
+The [CPU monitor example](FUNCTIONS.md#a-cpu-monitor-reloads-its-settings)
+explores when a function should keep a value from its surroundings.
+
 ## Sharing data between tasks
 
 Two tasks can start with the same batch of CPU samples. Each can work

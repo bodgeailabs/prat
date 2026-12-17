@@ -102,6 +102,7 @@ This assumes the file supports concurrent reads at explicit offsets.
 Each result retains its own possible error. The resource must remain
 open until both reads have finished. Returning a deferred read that
 will use the file after its scheduled close must be rejected.
+The same check applies to a [closure that keeps a file handle](FUNCTIONS.md#keeping-a-resource-alive).
 
 ## One pool for the server
 

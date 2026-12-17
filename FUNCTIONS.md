@@ -96,6 +96,99 @@ one sample. The loop continues until `count_if` has checked all three.
 The same rule holds for named and anonymous functions. A `return` belongs
 to the innermost function containing it.
 
+## A CPU monitor reloads its settings
+
+**Open design question.** When an inner function reads a `let` from the
+surrounding code, which value does it see? Try the same recorded CPU
+reading on either side of a settings reload. The machine stays at 80%
+load. The operator lowers the alert threshold from 90% to 70%.
+
+```prat
+fn monitor() {
+    let limit = 0.90
+
+    fn busy(load: Float) -> Bool {
+        return load >= limit
+    }
+
+    print(busy(0.80))
+    limit = 0.70
+    print(busy(0.80))
+}
+
+monitor()
+```
+
+The assignment stands in for reading a new setting. Keeping the sample
+fixed lets us see exactly what changed.
+
+| Rule | Before reload | After reload | What the programmer needs to know |
+| --- | --- | --- | --- |
+| Capture the value when execution reaches `fn busy` | `false` | `false` | The function keeps `0.90`. Changing `limit` affects only the outer code. |
+| Read the outer variable on each call | `false` | `true` | The function shares the binding. A later assignment can change its answer. |
+| Capture only read-only bindings | No run | No run | Reject the use of `limit` inside `busy`. Ask for a fixed value or another argument. |
+
+### When the operator wants a live threshold
+
+Pass the current limit at each call. This version of `monitor` prints
+`false` then `true` under all three rules.
+
+```prat
+fn busy(load: Float, limit: Float) -> Bool {
+    return load >= limit
+}
+
+fn monitor() {
+    let limit = 0.90
+    print(busy(0.80, limit))
+    limit = 0.70
+    print(busy(0.80, limit))
+}
+
+monitor()
+```
+
+### When the monitor needs to keep a rule
+
+Suppose we also want to replay a sample against yesterday's settings.
+Build a function for each threshold. Keep the old one for comparison.
+
+```prat
+type Alert = fn(Float) -> Bool
+
+fn alert_at(limit: Float) -> Alert {
+    fn busy(load: Float) -> Bool {
+        return load >= limit
+    }
+
+    return busy
+}
+
+fn monitor() {
+    let current = alert_at(0.90)
+    const previous = current
+    current = alert_at(0.70)
+
+    print(previous(0.80))
+    print(current(0.80))
+}
+
+monitor()
+```
+
+The first rule still returns `false`. The second returns `true`.
+Each call to `alert_at` has its own `limit`. These examples treat
+parameters as read-only, like `const` bindings. Replacing the function
+in `current` leaves `previous` available for the replay.
+
+**Recommendation.** Capture ordinary data by value when the function is
+created. This matches [assignment](OWNERSHIP.md) and
+[deferred work](OWNERSHIP.md#deferred-work-keeps-its-inputs). The cost
+is visible in the first example. An operator might expect the reload to
+take effect while the alert silently keeps the old limit. A diagnostic
+at the reassignment could point to the capture and suggest passing the
+current setting explicitly.
+
 ## Immediate and deferred functions
 
 The [login check](EFFECTS.md#running-a-lookup) builds a computation.
@@ -120,3 +213,45 @@ calls to function values, including calls through a type alias. Creating
 the registration handler captures its dependencies. Invoking it may write
 to a database and send mail. If the exact callback is unknown, report
 the possible effects [conservatively](EFFECTS.md#checks-at-the-boundary).
+
+## Keeping a resource alive
+
+A closure that keeps a handle still uses the [same resource](RESOURCES.md).
+A registration handler can observe a user created after the handler was
+built. Its store still talks to the same database. The application owns
+the pool and keeps it open [until the server stops](RESOURCES.md#one-pool-for-the-server).
+
+A file shows why the lifetime check has to follow the function value.
+This example should fail to compile.
+
+```prat
+type ReadLine = fn() -> Maybe[String] | FileError
+
+fn make_reader(path: String) -> ReadLine | FileError {
+    const file = open(path)
+    if file is FileError {
+        return file
+    }
+    defer file.close()
+
+    fn next() -> Maybe[String] | FileError {
+        return file.read_line()
+    }
+
+    return next
+}
+```
+
+On the success path, `return next` hands the caller a function that
+needs `file`. The deferred close would run before the caller could use
+that function. Point to the return, the use of `file` in `next` and the
+scheduled close. Calling `next()` before leaving the block is safe.
+To return the first line instead, change the result type to
+`Maybe[String] | FileError` and write `return next()`.
+
+Even while the file is open, passing two copies of `next` to concurrent
+workers would still advance [one cursor](RESOURCES.md#one-cursor-two-names).
+Reject overlapping calls through either copy. The same check applies
+when a router can call a handler concurrently. If the compiler cannot
+establish that the captured resources support concurrent access, the
+handler cannot be used that way.
