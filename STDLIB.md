@@ -103,14 +103,12 @@ fn start(users: Users, mailer: Mailer) -> Stopped | ServeError {
 }
 ```
 
-**Proposed handler construction.** The application supplies
-`registration_handler`. It builds a function that keeps the chosen
-store and mailer and accepts one `Request`. On each call it validates
-the address. An invalid address gets a `400` response before any write.
-For a valid address it passes the result of the application's registration
-function to `registration_response` below. The router only needs
-the resulting function. The syntax for defining a function that keeps
-these arguments is still open.
+Both routes accept a `Handler`, an alias for `fn(Request) -> Response`.
+The application builds the [registration handler](FUNCTIONS.md#building-the-registration-handler)
+once with its chosen store and mailer. On each request the handler
+validates the address. An invalid address gets a `400` response before
+any write. For a valid address the handler passes the registration
+outcome to `registration_response` below.
 
 **Proposed server lifetime.** `serve` builds a computation. `run` starts
 listening and waits for shutdown or a server error. The server owns

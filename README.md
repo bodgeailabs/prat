@@ -2,6 +2,7 @@
 
 - [Design philosophy](PHILOSOPHY.md)
 - [Syntax draft](SYNTAX.md)
+- [Functions as values and closures](FUNCTIONS.md)
 - [Typed errors and effects](EFFECTS.md)
 - [Passing dependencies](SERVICES.md)
 - [Concurrency](CONCURRENCY.md)

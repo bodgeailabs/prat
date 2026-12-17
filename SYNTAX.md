@@ -92,6 +92,18 @@ The first name receives the result of `inbox`, even if `count` finishes
 first. See the [inbox example](CONCURRENCY.md#one-computation-for-two-reads)
 for how to handle a partial result.
 
+## Functions as values
+
+Write `type Handler = fn(Request) -> Response` for a function that
+accepts one request and returns a response. Pass `health` to give the
+router the function. Write `health(request)` to call it.
+
+A function can define a named function inside its body or use an
+anonymous function such as `fn(load: Float) -> Bool { return load >= 0.9 }`.
+Both forms use explicit returns. Use `effect fn` in the function type
+when a call builds a computation. See [functions and closures](FUNCTIONS.md)
+for the registration handler and a CPU monitor callback.
+
 ## Deferred cleanup
 
 Write `defer file.close()` after opening a file successfully. Execution
