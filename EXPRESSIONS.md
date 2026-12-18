@@ -106,6 +106,13 @@ Neither requires an `Overflow` branch or an extra error in the function
 signature. A compiler's ability to prove a bound cannot change the type
 of the expression.
 
+**Open boundary case.** With the proposed 64-bit `Int`, the largest
+counter value is `9223372036854775807`. Keeping the update simple still
+leaves a choice at that limit. A fixed-width `Int` could stop with a
+diagnostic at the increment. A growing `Int` could produce
+`9223372036854775808` at the cost of a possible allocation. The latter
+would require revisiting the [numeric defaults](SYNTAX.md#everyday-types).
+
 ### A percentage without intermediate overflow
 
 The CPU monitor wants a whole percentage from two `U64` counters.

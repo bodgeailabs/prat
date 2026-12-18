@@ -243,7 +243,9 @@ fn count_errors(records: Records) -> Int {
 
 The compiler infers both local types. Each iteration introduces a fresh
 `level`. Assigning to it again would be an error. The update to `count`
-is legal because its declaration allows reassignment.
+is legal because its declaration allows reassignment. The
+[increment](EXPRESSIONS.md#counting-records) keeps `count` an `Int`.
+It adds no error case to the result of `count_errors`.
 
 ## Everyday types
 
