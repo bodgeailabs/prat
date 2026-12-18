@@ -183,7 +183,7 @@ Use a standard library operation for collections
 of CPU work. Here `summarise` takes one batch and returns one summary.
 
 ```prat
-const work = parallel_map(batches, summarise, workers: 4)
+const work = parallel_map(batches, summarise, workers=4)
 const summaries = run work
 ```
 
@@ -196,8 +196,9 @@ proportional to the number of batches.
 
 Use `together` when the operations are individually named and may return
 different types. Use `parallel_map` when the same function runs over many
-inputs and the caller wants a bound on active work. The named argument
-syntax for `workers` is provisional.
+inputs and the caller wants a bound on active work. The
+[named argument](SYNTAX.md#named-arguments-and-defaults) `workers=4`
+makes that bound visible at the call site.
 
 The compiler must reject workers that would write to the same memory
 without synchronisation. In this example each worker reads its own batch

@@ -21,7 +21,7 @@ Here `health` comes from the [route table](STDLIB.md#a-route-table)
 and `request` is the incoming request. `Handler` is an ordinary
 [type alias](SYNTAX.md#structures-enums-and-aliases). A function type
 lists the parameter types in order and the result after `->`. The names
-of the parameters belong to the implementation. Omit the arrow for a
+of the parameters belong to the declaration. Omit the arrow for a
 function with no result. For example, [`greet`](SYNTAX.md#immediate-and-deferred-calls)
 has type `fn(String)`.
 
@@ -30,6 +30,31 @@ or returned by another function. A callback is just a function someone
 else will call. An argument of type `fn(Request) -> Response | StoreError`
 would be a mistake here. The caller of `dispatch` expects a `Response`
 on every path, so the handler has to deal with the error first.
+
+### Names and defaults on function values
+
+**Proposed rule.** Use names and defaults when calling a declaration
+directly. When calling through a function value, supply every argument
+in order. Consider the [CPU monitor](SYNTAX.md#named-arguments-and-defaults).
+
+```prat
+const classify: fn(Float, Float) -> String = status
+assert_equal(classify(0.85, 0.80), "busy")
+```
+
+The type of `classify` promises two `Float` parameters. Another function
+with that type could use different parameter names and have no defaults.
+Reject `classify(0.85)` and `classify(0.85, limit=0.80)`. For a callback
+that always uses the default, wrap the direct call.
+
+```prat
+fn standard_status(load: Float) -> String {
+    return status(load)
+}
+```
+
+`standard_status` fits `fn(Float) -> String`. The compiler can check
+the call inside it against the declaration of `status`.
 
 ## Building the registration handler
 

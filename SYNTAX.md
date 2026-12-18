@@ -36,16 +36,80 @@ function cannot silently return from its caller.
 For example, the CPU monitor takes a load expressed as a fraction.
 
 ```prat
-fn status(load: Float) -> String {
-    if load >= 0.9 {
+fn status(load: Float, limit: Float = 0.9) -> String {
+    if load >= limit {
         return "busy"
     }
     return "normal"
 }
 ```
 
-At 90% load or above, the function returns early. Replacing the last line
-with just `"normal"` would leave the other path without a return value.
+By default, the function returns early at 90% load or above. Replacing
+the last line with just `"normal"` would leave the other path without
+a return value.
+
+## Named arguments and defaults
+
+Write `limit: Float = 0.9` in the declaration. A caller can leave out
+the limit, name it with `limit=0.80` or pass it by position.
+
+```prat
+assert_equal(status(0.85), "normal")
+assert_equal(status(0.85, limit=0.80), "busy")
+assert_equal(status(0.85, 0.80), "busy")
+assert_equal(status(limit=0.80, load=0.85), "busy")
+```
+
+The named form is useful here because both numbers are fractions.
+It also explains the `4` in [`parallel_map(batches, summarise, workers=4)`](CONCURRENCY.md#using-more-than-one-core).
+
+Put required parameters first. At a call, supply positional arguments
+first, then name any remaining arguments in any order. Each parameter
+can receive one value. A default fills an omitted argument. A parameter
+of type `Maybe[User]` still requires an argument unless it declares a
+default such as `= None`.
+
+| Call | What the compiler should explain |
+| --- | --- |
+| `status(limit=0.80)` | The required argument `load` is missing. |
+| `status(0.85, load=0.80)` | The first argument already supplied `load`. |
+| `status(load=0.85, 0.80)` | A positional argument follows a named one. Write `limit=0.80`. |
+| `status(0.85, limt=0.80)` | Unknown argument `limt`. Suggest `limit`. |
+
+Callers can rely on the parameter names of a public function. Renaming
+`limit` would break callers that use `limit=`. See the proposed rule
+for [calls through function values](FUNCTIONS.md#names-and-defaults-on-function-values).
+
+### Constant defaults
+
+Defaults must be values the compiler can determine at compile time,
+such as `0.9`, `None` or `[]`. Check the default against the parameter
+type at the declaration. A `const` binding can hold a value obtained
+at runtime, so the keyword alone doesn't qualify it as a default.
+Reject defaults that call `clock.now()` or depend on another parameter.
+
+Each call gets an independent [value](OWNERSHIP.md). In this example
+the type of `[]` comes from `List[Float]`.
+
+```prat
+fn record(load: Float, history: List[Float] = []) -> List[Float] {
+    let updated = history
+    updated.append(load)
+    return updated
+}
+
+const first = record(0.42)
+const second = record(0.85)
+const both = record(0.85, history=first)
+```
+
+`first` holds `[0.42]`, `second` holds `[0.85]` and `both` holds
+`[0.42, 0.85]`. An omitted history never accumulates earlier samples.
+
+**Proposed evaluation order.** Evaluate supplied arguments once in
+the order written, even when names change their positions. Fill any
+omitted defaults before entering a `fn` or building the computation
+for an `effect fn`. Only `run` executes the deferred body.
 
 ## Immediate and deferred calls
 
