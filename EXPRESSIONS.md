@@ -56,6 +56,114 @@ before its result could serve as a condition.
 expected. Write `if count > 0` to test a count. Use [`match`](SYNTAX.md#optional-values)
 to inspect a `Maybe`. This keeps `None` distinct from `Some(false)`.
 
+## Arithmetic
+
+Division follows the operand types. With two integers, `/` gives an
+integer quotient. Convert both operands to `Float` for a fraction.
+
+```prat
+const busy = 3
+const total = 4
+assert_equal(busy / total, 0)
+assert_equal(Float(busy) / Float(total), 0.75)
+```
+
+The conversion belongs before the division. `Float(busy / total)`
+produces `0.0` because the integer division already discarded the
+fraction. A [CPU load](SYNTAX.md#functions-blocks-and-returns) needs
+the fractional result.
+
+**Proposed arithmetic rules.** Use `+`, `-` and `*` for addition,
+subtraction and multiplication. Use `%` for integer remainder. Truncate
+integer division towards zero, so `-7 / 3` gives `-2` and `-7 % 3`
+gives `-1`. Require an explicit conversion when mixing an integer
+variable with a floating-point variable. A literal can take its
+[type from context](SYNTAX.md#everyday-types).
+
+Write `count += 1` to update a `let`. The update follows the same
+arithmetic rules as `count = count + 1`. Assignment is a statement.
+
+### What happens when arithmetic can fail?
+
+**Open question.** The monitor has already collected two tick counts.
+It wants a whole percentage for a terminal display. Three busy ticks
+out of four should give `75`. The order of operations matters.
+
+```prat
+error LoadError {
+    NoTicks
+    InvalidSample
+    ScaleOverflow
+}
+
+fn busy_percent(busy: U64, total: U64) -> U64 | LoadError {
+    if total == 0 {
+        return NoTicks
+    }
+    if busy > total {
+        return InvalidSample
+    }
+
+    const scaled = busy * 100
+    if scaled is Overflow {
+        return ScaleOverflow
+    }
+    return scaled / total
+}
+```
+
+This sketch tries **typed arithmetic errors**. Under this proposal
+`busy * 100` can produce `U64 | Overflow`. The explicit return handles
+the error locally. The earlier guard proves `total` is non-zero, so
+unsigned division on the final line has a plain `U64` result. The
+[elapsed time calculation](EFFECTS.md#declaring-error-values) already
+guards its unsigned subtraction in a similar way.
+
+| Busy ticks | Total ticks | Result in this sketch |
+| --- | --- | --- |
+| `3` | `4` | `75` |
+| `0` | `0` | `NoTicks` |
+| `5` | `4` | `InvalidSample` |
+| `200000000000000000` | `200000000000000000` | `ScaleOverflow` even though the mathematical answer is `100` |
+
+Dividing first loses the fraction in `3 / 4`. Multiplying first can
+exceed `U64`. A wider intermediate could avoid the overflow but would
+still leave us with the general language question.
+
+An alternative is to spell the fallible operation `checked_mul(busy, 100)`
+and keep the same `if scaled is Overflow` branch. With that design,
+ordinary arithmetic could stop the program on overflow or division by
+zero. That makes a missed check a runtime failure.
+
+### What the same rule costs in a loop
+
+The [streaming filter](SYNTAX.md#local-bindings) currently writes
+`count += 1`. A stream has no known upper bound. If an unchecked
+increment could produce an error value, the filter could use this
+longer form to leave the old count intact on failure.
+
+```prat
+fn count_errors(records: Records) -> Int | Overflow {
+    let count = 0
+    for record in records {
+        if record.level == "error" {
+            const next = count + 1
+            if next is Overflow {
+                return next
+            }
+            count = next
+        }
+    }
+    return count
+}
+```
+
+Here `Overflow` stands for a proposed arithmetic error type. The typed
+design makes the failure visible in the signature. It also needs a
+predictable rule for when a guard removes an error from the result type.
+Changing compiler optimisation settings must never change which programs
+type-check. Both designs remain open.
+
 ## Comparing values
 
 Use `==` and `!=` for equality, and `<`, `<=`, `>` and `>=` for ordering.
@@ -102,3 +210,24 @@ assert_equal(summary(2, 0.95), "CPU 2 is busy")
 Keep calculations and calls on their own lines, as with `status(load)`
 above. A request to display an unsupported type should point to the
 placeholder and suggest choosing a field or formatting the value first.
+
+## Reading a mixed expression
+
+**Proposed precedence**, from tightest to loosest, follows the examples
+above.
+
+| Level | Operators |
+| --- | --- |
+| Calls and field access | `f(x)`, `user.name` |
+| Numeric sign | unary `-` |
+| Multiplication and division | `*`, `/`, `%` |
+| Addition and subtraction | `+`, `-` |
+| Comparisons and type tests | `==`, `!=`, `<`, `<=`, `>`, `>=`, `is` |
+| Logical negation | `not` |
+| Conjunction | `and` |
+| Disjunction | `or` |
+| Conditional expression | `value if condition else alternative` |
+
+Arithmetic at the same level groups left to right. Write `a < b and b < c`
+for two comparisons. Use parentheses to make a different grouping clear.
+For example, `not (muted or paused)` requires both flags to be false.

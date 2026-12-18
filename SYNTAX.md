@@ -272,6 +272,10 @@ Use `I8`, `I16`, `I32`, `I64` for signed integers, `U8`, `U16`, `U32`,
 layout matters. In this proposal, `Int` and `Float` are aliases for `I64`
 and `F64`. A literal such as `256` cannot initialise a `U8`.
 
+With integer operands, `3 / 4` gives `0`. Use `Float(3) / Float(4)`
+for `0.75`. The [arithmetic walkthrough](EXPRESSIONS.md#arithmetic)
+also considers overflow and division by zero.
+
 A JSON filter reads `Bytes` from a pipe. Decoding those bytes as UTF-8
 can fail. Once decoding succeeds, the rest of the program can work with
 `String` without repeating that check.
