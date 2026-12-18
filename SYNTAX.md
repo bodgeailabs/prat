@@ -185,11 +185,16 @@ an early return or cancellation. There is no separate `run` for cleanup.
 
 ## Statements and control flow
 
-Newlines end statements. There are no semicolons. Every control-flow
-construct uses the same braced blocks, including each arm of a `match`.
+Newlines end statements. There are no semicolons. Control-flow statements
+use braced blocks, including each arm of a `match`.
 Write conditions and loop headers directly after the keyword, as in
 `if ready {` and `for item in items {`. Parentheses can still group
 parts of a condition.
+
+Combine conditions with `and`, `or` and `not`. To choose between two
+values, write `return "busy" if load >= limit else "normal"`.
+The [conditional expression](EXPRESSIONS.md#choosing-a-value) evaluates
+only the selected branch. The surrounding `return` remains explicit.
 
 **Proposed wrapping rule.** Inside a pair of parentheses, a newline can
 split an expression across lines. Keep the start of a returned value on
