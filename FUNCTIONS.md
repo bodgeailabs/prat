@@ -121,6 +121,32 @@ one sample. The loop continues until `count_if` has checked all three.
 The same rule holds for named and anonymous functions. A `return` belongs
 to the innermost function containing it.
 
+### What the compiler infers
+
+The compiler infers `List[Float]` for `readings` and `Int` for `busy`.
+The callback still declares `load: Float` and `-> Bool`. The compiler
+checks that signature against `matches`. Moving the callback into its
+own binding keeps the same signature.
+
+```prat
+const is_busy = fn(load: Float) -> Bool {
+    return load >= 0.9
+}
+
+assert_equal(count_if(readings, is_busy), 2)
+```
+
+| Change | What the compiler should explain |
+| --- | --- |
+| Write `fn(load) -> Bool` | The parameter needs a type. Suggest `load: Float` from `matches` at the call site. |
+| Write `fn(load: Float)` and return a comparison | A function without a result annotation cannot return a value. Suggest `-> Bool`. |
+| Supply `fn(load: Float) -> String` | The callback returns `String` where `count_if` expects `Bool`. |
+
+[Generic arguments](GENERICS.md#a-function-that-works-for-any-element-type)
+can still be inferred at a call. For example, `first(readings)` infers
+`T` as `Float` from the list. The declaration of `first` already states
+how its parameter and result depend on `T`.
+
 ## A CPU monitor reloads its settings
 
 **A closure reads the current value of a captured binding.** The machine

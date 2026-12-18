@@ -21,8 +21,11 @@ file starts with.
 
 ## Functions, blocks and returns
 
-Use `fn` to declare a function. Each parameter has a name followed by
-`:` and its type. The result type follows `->`.
+Use `fn` to declare a function. Write each parameter's name followed by
+`:` and its type, even when it has a default. The receiver `self` in an
+[implementation](GENERICS.md#a-trait-describes-behaviour) gets its type
+from the `impl` header. For a function that returns a value, write the
+result type after `->`.
 
 Braces delimit blocks. Indentation helps the reader see the structure.
 Moving a line left or right without moving a brace leaves the program's
@@ -164,8 +167,9 @@ router the function. Write `health(request)` to call it.
 
 A function can define a named function inside its body or use an
 anonymous function such as `fn(load: Float) -> Bool { return load >= 0.9 }`.
-Both forms use explicit returns. Use `effect fn` in the function type
-when a call builds a computation.
+Both forms keep the parameter types, result type and explicit returns,
+even when the caller already specifies the [callback type](FUNCTIONS.md#a-short-callback).
+Use `effect fn` in the function type when a call builds a computation.
 
 An inner function can read and update a surrounding `let`. Each read
 sees its current value. A captured `const` stays read-only. See the
