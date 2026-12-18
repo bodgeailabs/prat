@@ -83,17 +83,47 @@ variable with a floating-point variable. A literal can take its
 Write `count += 1` to update a `let`. The update follows the same
 arithmetic rules as `count = count + 1`. Assignment is a statement.
 
-### What happens when arithmetic can fail?
+### Counting records
 
-**Open question.** The monitor has already collected two tick counts.
-It wants a whole percentage for a terminal display. Three busy ticks
-out of four should give `75`. The order of operations matters.
+Ordinary integer arithmetic keeps its numeric result type. The
+[streaming filter](SYNTAX.md#local-bindings) can count errors with
+one update per matching record.
 
 ```prat
+fn count_errors(records: Records) -> Int {
+    let count = 0
+    for record in records {
+        if record.level == "error" {
+            count += 1
+        }
+    }
+    return count
+}
+```
+
+Both `count += 1` and `count = count + 1` update the same `Int`.
+Neither requires an `Overflow` branch or an extra error in the function
+signature. A compiler's ability to prove a bound cannot change the type
+of the expression.
+
+### A percentage without intermediate overflow
+
+The CPU monitor wants a whole percentage from two `U64` counters.
+Dividing first loses the fraction in `3 / 4`. Multiplying first can
+exceed `U64` even when the answer is only `100`.
+
+**Library proposal.** Have `mul_div(a, b, divisor)` compute the exact
+product in a wider intermediate and divide before fitting the quotient
+back into the operand type. For `U64` inputs, 128 bits suffice for
+the product. The caller still needs a non-zero divisor and a quotient
+that fits.
+
+```prat
+from std.math import mul_div
+
 error LoadError {
     NoTicks
     InvalidSample
-    ScaleOverflow
 }
 
 fn busy_percent(busy: U64, total: U64) -> U64 | LoadError {
@@ -103,66 +133,20 @@ fn busy_percent(busy: U64, total: U64) -> U64 | LoadError {
     if busy > total {
         return InvalidSample
     }
-
-    const scaled = busy * 100
-    if scaled is Overflow {
-        return ScaleOverflow
-    }
-    return scaled / total
+    return mul_div(busy, 100, total)
 }
 ```
 
-This sketch tries **typed arithmetic errors**. Under this proposal
-`busy * 100` can produce `U64 | Overflow`. The explicit return handles
-the error locally. The earlier guard proves `total` is non-zero, so
-unsigned division on the final line has a plain `U64` result. The
-[elapsed time calculation](EFFECTS.md#declaring-error-values) already
-guards its unsigned subtraction in a similar way.
+The guards ensure the divisor is positive and the result is between
+zero and 100 inclusive. The caller still gets [typed errors](EFFECTS.md#returning-errors)
+for bad samples.
 
-| Busy ticks | Total ticks | Result in this sketch |
+| Busy ticks | Total ticks | Result |
 | --- | --- | --- |
 | `3` | `4` | `75` |
 | `0` | `0` | `NoTicks` |
 | `5` | `4` | `InvalidSample` |
-| `200000000000000000` | `200000000000000000` | `ScaleOverflow` even though the mathematical answer is `100` |
-
-Dividing first loses the fraction in `3 / 4`. Multiplying first can
-exceed `U64`. A wider intermediate could avoid the overflow but would
-still leave us with the general language question.
-
-An alternative is to spell the fallible operation `checked_mul(busy, 100)`
-and keep the same `if scaled is Overflow` branch. With that design,
-ordinary arithmetic could stop the program on overflow or division by
-zero. That makes a missed check a runtime failure.
-
-### What the same rule costs in a loop
-
-The [streaming filter](SYNTAX.md#local-bindings) currently writes
-`count += 1`. A stream has no known upper bound. If an unchecked
-increment could produce an error value, the filter could use this
-longer form to leave the old count intact on failure.
-
-```prat
-fn count_errors(records: Records) -> Int | Overflow {
-    let count = 0
-    for record in records {
-        if record.level == "error" {
-            const next = count + 1
-            if next is Overflow {
-                return next
-            }
-            count = next
-        }
-    }
-    return count
-}
-```
-
-Here `Overflow` stands for a proposed arithmetic error type. The typed
-design makes the failure visible in the signature. It also needs a
-predictable rule for when a guard removes an error from the result type.
-Changing compiler optimisation settings must never change which programs
-type-check. Both designs remain open.
+| `200000000000000000` | `200000000000000000` | `100` |
 
 ## Comparing values
 
